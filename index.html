@@ -56,7 +56,7 @@ p{margin:0}
 
 #stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform:translate(-50%,-50%);overflow:hidden;background:var(--bg);contain:strict}
 .layer{position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none}
-#paper{position:absolute;left:0;top:0;width:1920px;height:1080px}
+#paper{position:absolute;left:0;top:0;width:100%;height:100%}
 
 /* ambient light + leaf shadows */
 .sun{position:absolute;width:1500px;height:1500px;left:-260px;top:-620px;border-radius:50%;
@@ -75,7 +75,7 @@ p{margin:0}
 .fl canvas{display:block;will-change:transform;animation:sway var(--sw,11s) ease-in-out var(--sd,0s) infinite alternate}
 @keyframes sway{from{transform:rotate(calc(var(--amp,1deg) * -1))}to{transform:rotate(var(--amp,1deg))}}
 
-#fx{position:absolute;left:0;top:0;width:1920px;height:1080px;pointer-events:none}
+#fx{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
 
 /* butterflies */
 .bf{position:absolute;left:0;top:0;width:128px;height:104px;margin:-52px 0 0 -64px;perspective:420px;will-change:transform;opacity:0;transition:opacity 3s ease 2.5s}
@@ -1408,7 +1408,7 @@ body.fs #fsBtn .i-exit{display:block}
 
     // garden along the bottom, flowers climbing both sides, sprays in the top corners
     const bottoms = [{ cx: 340, W: 620, h: 190, s: 1 }, { cx: 700, W: 520, h: 140, s: 2 }, { cx: 960, W: 520, h: 96, s: 3 }, { cx: 1220, W: 520, h: 140, s: 4 }, { cx: 1580, W: 620, h: 190, s: 5 }];
-    bottoms.forEach((b, i) => place('#florals', bottomPiece(seed + 300 + b.s, b.W, b.h), { left: (b.cx - b.W / 2 - 40) + 'px', bottom: '-6px' }, '50% 100%', .6 + i * .15, 9 + i * 1.3, .8));
+    bottoms.forEach((b, i) => place('#florals', bottomPiece(seed + 300 + b.s, b.W, b.h), { left: 'calc(' + (b.cx / 19.2).toFixed(3) + '% - ' + (b.W / 2 + 40) + 'px)', bottom: '-6px' }, '50% 100%', .6 + i * .15, 9 + i * 1.3, .8));
     place('#florals', sideCluster(seed + 11, false), { left: '-24px', bottom: '-10px' }, '0% 100%', .3, 13, .6);
     place('#florals', sideCluster(seed + 12, true), { right: '-24px', bottom: '-10px' }, '100% 100%', .5, 14, .6);
     place('#florals', topCluster(seed + 21, false), { left: '-14px', top: '-12px' }, '0% 0%', .9, 11, .9);
@@ -1479,7 +1479,7 @@ body.fs #fsBtn .i-exit{display:block}
       }
       b.ph += dt * TAU * flapHz;
       const wing = 12 + 62 * open * (.5 + .5 * Math.sin(b.ph));
-      b.el.style.transform = 'translate3d(' + b.x.toFixed(1) + 'px,' + b.y.toFixed(1) + 'px,0) rotate(' + b.ang.toFixed(3) + 'rad) scale(' + b.s + ')';
+      b.el.style.transform = 'translate3d(' + (b.x * SW / 1920).toFixed(1) + 'px,' + (b.y * SH / 1080).toFixed(1) + 'px,0) rotate(' + b.ang.toFixed(3) + 'rad) scale(' + b.s + ')';
       b.wl.style.transform = 'rotateY(' + wing.toFixed(1) + 'deg)';
       b.wr.style.transform = 'rotateY(' + (-wing).toFixed(1) + 'deg)';
     }
@@ -1534,7 +1534,7 @@ body.fs #fsBtn .i-exit{display:block}
       if (a < .02) continue;
       const s = g.s * (.5 + .5 * tw);
       fctx.globalAlpha = a * .9; fctx.setTransform(fk, 0, 0, fk, 0, 0);
-      fctx.drawImage(starSprite, g.x - s, g.y - s, s * 2, s * 2);
+      fctx.drawImage(starSprite, g.x * SW / 1920 - s, g.y * SH / 1080 - s, s * 2, s * 2);
     }
     for (const p of drops) {
       p.y += p.vy * dt; p.x += (p.vx + Math.sin(t * p.swF + p.swP) * p.swA) * dt;
@@ -1542,7 +1542,7 @@ body.fs #fsBtn .i-exit{display:block}
       if (p.y > 1120 || p.x > 2000) spawnDrop(p, false);
       const sx = Math.cos(p.flip), c = Math.cos(p.rot), s = Math.sin(p.rot), w = p.size, h = p.size;
       fctx.globalAlpha = p.alpha * (.55 + .45 * Math.abs(sx));
-      fctx.setTransform(fk * c * sx * w, fk * s * sx * w, -fk * s * h, fk * c * h, fk * p.x, fk * p.y);
+      fctx.setTransform(fk * c * sx * w, fk * s * sx * w, -fk * s * h, fk * c * h, fk * p.x * SW / 1920, fk * p.y * SH / 1080);
       fctx.drawImage(petalSprites[p.spr], -.5, -.5, 1, 1);
     }
   }
@@ -1605,12 +1605,16 @@ body.fs #fsBtn .i-exit{display:block}
 
   /* ======================= LAYOUT / LOOP ======================= */
   let S = 1;
+  // SW x SH: stage size. 1920x1080 on a 16:9 screen; wider or taller on other shapes, so no empty strips show
+  let SW = 1920, SH = 1080;
   function layout() {
     S = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+    SW = Math.min(1920 * 1.4, Math.ceil(window.innerWidth / S)); SH = Math.min(1080 * 1.4, Math.ceil(window.innerHeight / S));
+    stage.style.width = SW + 'px'; stage.style.height = SH + 'px';
     stage.style.transform = 'translate(-50%,-50%) scale(' + S + ')';
     const dpr = window.devicePixelRatio || 1;
     fk = Math.max(.5, Math.min(2, S * dpr));
-    fx.width = Math.round(1920 * fk); fx.height = Math.round(1080 * fk);
+    fx.width = Math.round(SW * fk); fx.height = Math.round(SH * fk);
   }
   let last = 0, time = 0;
   function frame(now) {
